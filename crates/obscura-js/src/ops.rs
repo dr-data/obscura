@@ -566,6 +566,7 @@ fn validate_fetch_url(url: &url::Url) -> Result<(), String> {
                     || ip.is_link_local()
                     || ip.is_broadcast()
                     || ip.is_documentation()
+                    || ip.is_unspecified()
                 {
                     return Err(format!(
                         "Access to private/internal IP address {} is not allowed",
@@ -574,11 +575,25 @@ fn validate_fetch_url(url: &url::Url) -> Result<(), String> {
                 }
             }
             url::Host::Ipv6(ip) => {
-                if ip.is_loopback() || ip.is_unicast_link_local() {
+                if ip.is_loopback() || ip.is_unicast_link_local() || ip.is_unspecified() {
                     return Err(format!(
                         "Access to private/internal IPv6 address {} is not allowed",
                         ip
                     ));
+                }
+                if let Some(ipv4) = ip.to_ipv4() {
+                    if ipv4.is_loopback()
+                        || ipv4.is_private()
+                        || ipv4.is_link_local()
+                        || ipv4.is_broadcast()
+                        || ipv4.is_documentation()
+                        || ipv4.is_unspecified()
+                    {
+                        return Err(format!(
+                            "Access to private/internal IPv4-mapped IPv6 address {} is not allowed",
+                            ip
+                        ));
+                    }
                 }
             }
             url::Host::Domain(domain) => {
